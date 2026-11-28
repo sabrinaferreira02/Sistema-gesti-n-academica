@@ -11,16 +11,16 @@ INSTANCIAS = ("parcial", "recuperatorio", "final" )
 
 
 """Excepciones"""
-class ErrordeNegocio(Exception):
+class ErrorDeNegocio(Exception):
     """base de los errores por reglas de negocio incumplidos"""
 
-class InscripcionError(ErrordeNegocio):
+class InscripcionError(ErrorDeNegocio):
     """no se pudo registrar una inscripción"""
 
-class CalificacionError(ErrordeNegocio):
+class CalificacionError(ErrorDeNegocio):
     """no se pudo registrar una calificación"""
 
-class AutenticacionError (ErrordeNegocio):
+class AutenticacionError (ErrorDeNegocio):
     """Fallo el inicio de sesión"""
 
 #Personas
@@ -55,7 +55,7 @@ class Persona(ABC):
 class Estudiante(Persona):
     def __init__(self, nombre, apellido, dni, email, telefono, domicilio, legajo, fecha_ingreso=None,
                  contacto_emergencia="", **datos_persona):
-        super().__init__(nombre, apellido, dni, **datos_persona)
+        super().__init__(nombre, apellido, dni,email,telefono,domicilio, **datos_persona)
         self.legajo = legajo
         self.fecha_ingreso = fecha_ingreso or date.today()
         self.contacto_emergencia = contacto_emergencia
@@ -71,7 +71,7 @@ class Estudiante(Persona):
 
     def materias_aprobadas(self):
         """Devuelve una lista de materias aprobadas por el estudiante"""
-        return [calificacion.materia for calificacion in self.calificaciones if calificacion.nota >= NOTA_PROMOCION]
+        return [calificacion.cursada.materia for calificacion in self.calificaciones if calificacion.nota >= NOTA_PROMOCION]
 
     def __str__(self):
         return f"{self.legajo} - {self.nombre_completo()}"
@@ -108,7 +108,7 @@ class Cursada :
         self.ciclo_lectivo = ciclo_lectivo
         self.modalidad = modalidad
         self.cupo_maximo = cupo_maximo
-        self.inscripcion = []
+        self.inscripciones = []
 
     def listar_inscriptos(self):
         """Devuelve una lista de estudiantes inscriptos en la cursada"""

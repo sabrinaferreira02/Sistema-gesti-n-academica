@@ -1,4 +1,4 @@
-"""" Menú de consola con inicio de sesión  por rol """
+"""" Menú de consola con inicio de sesion  por rol """
 from gestor_sistema import GestorSistema
 from models import ErrorDeNegocio 
 
@@ -7,7 +7,7 @@ MENU_ESTUDIANTE = """
 1. Inscribirme a una cursada                (CU-01)
 2. Consultar historial de una materia       (CU-05)
 3. Ver mi historial académico (ordenado)    (CU-03)
-0. Cerrar sesión
+0. Cerrar sesion
 """
 
 MENU_DOCENTE = """
@@ -15,7 +15,7 @@ MENU_DOCENTE = """
 1. Ver listado de cursada (ordenado)          (CU-08)
 2. Cargar una calificación a un estudiante    (CU-09)
 3. Ver historial de un estudiante             (CU-03)
-0. Cerrar sesión
+0. Cerrar sesion
 """
 
 def elegir(titulo, opciones):
@@ -42,13 +42,13 @@ def mostrar_historial(gestor,estudiante):
     orden = elegir("Ordenar por :", ["fecha", "materia", "nota"])
     if not orden:
         return
-    historial = gestor.obtener_historial(estudiante, orden)
+    historial = gestor.consultar_historial(estudiante, orden)
     print(f"\nHistorial de {estudiante.nombre_completo()} (ordenado por {orden}):")
     if not historial:
         print("No hay calificaciones registradas.")
     for c in historial:
-        estado = "Aprobado" if c.aprobada else "Desaprobado"
-        print(f"{c.cursada.materia.nombre} - {c.instancia} : {c.nota} - ({estado})")
+        estado = "Aprobado" if c.nota >=4 else "Desaprobado"
+        print(f"{c.fecha_calificacion} - {c.cursada.materia.nombre} - {c.instancia} : {c.nota} - ({estado})")
 
 """Acciones de estudiante"""
 def accion_inscribirse(gestor,usuario):
@@ -60,7 +60,7 @@ def accion_inscribirse(gestor,usuario):
 def accion_correlativas(gestor,usuario):
     cursada = elegir("materia:", gestor.cursadas)
     if cursada:
-        cumple,faltantes = gestor.consultar_correlativas(usuario.estudiante, cursada)
+        cumple,faltantes = gestor.consultar_correlativas(usuario.estudiante, cursada.materia)
         if cumple:
             print(f"El estudiante cumple con todas las correlativas.")
         else:
@@ -87,7 +87,7 @@ def accion_listado(gestor,usuario):
 
 def accion_cargar_nota(gestor,usuario):
     cursada= elegir("Cursada:", gestor.cursadas)
-    estudiante=cursada and elegir ("Estudiante inscripto: ", cursada.listar_inscriptos)
+    estudiante=cursada and elegir ("Estudiante inscripto: ", cursada.listar_inscriptos())
     instancia=estudiante and elegir ("Instancia:", ["recuperatorio","parcial", "final"])
     if not instancia:
         return
@@ -108,23 +108,23 @@ def accion_historial_estudiante(gestor,usuario):
         mostrar_historial(gestor,estudiante)
 
 MENUS = {
-    "Estudiante":(MENU_ESTUDIANTE, {"1": accion_inscribirse, "2":accion_correlativas,
+    "estudiante":(MENU_ESTUDIANTE, {"1": accion_inscribirse, "2":accion_correlativas,
                                      "3": accion_mi_historial}),
     "docente": (MENU_DOCENTE, {"1":accion_listado , "2": accion_cargar_nota,
                                "3": accion_historial_estudiante}),
 }
 
 def pantalla_login(gestor):
-    print("/n==== Sistema de gestón académica====")
-    print("(Demo) estudiantes: usuario 1001 a 1005, clave 1234 | docente: docente: docente/docente")
+    print("\n==== Sistema de gestón académica====")
+    print("(Demo) estudiantes: usuario 1001 a 1005, clave 1234 | docente: (usuario :docente ), (clave:docente123)")
     while True:
         nombre= input("Usuario (0 para salir):").strip()
         if nombre == "0":
             return None
         clave = input ("Contraseña:")
         try:
-            usuario= gestor.iniciar_sesión(nombre,clave)
-            print(f"Sesión iniciada como {usuario.rol}.")
+            usuario= gestor.iniciar_sesion(nombre,clave)
+            print(f"Sesion iniciada como {usuario.rol}.")
             return usuario
         except ErrorDeNegocio as error:
             print(f"Error: {error}")
@@ -148,7 +148,7 @@ def sesion(gestor,usuario):
 
 def main():
     gestor= GestorSistema()
-    gestor.cargar_datos_demo()
+    gestor.cargar_datos_demostracion()
     while True:
         usuario = pantalla_login(gestor)
         if usuario is None:
