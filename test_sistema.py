@@ -7,14 +7,13 @@ from models import (AutenticacionError,Calificacion, CalificacionError, Cursada,
 
 class Basetest(unittest.TestCase):
     def setUp(self):
-        self.gestor= GestorSistema
-        self.prog1= Materia("Programacion I", 1,96)
-        self.prog2= Materia("Programacion II", 2, 96,[self.prog1])
-        self.c1= Cursada(self.prog1, 2025)
-        self.c2= Cursada(self.prog2, 2026, cupo=1)
-        self.ana= Estudiante("1", "Ana", "Zapata", "1003")
-        self.bruno= Estudiante("2", "Bruno", "Acosta", "1001")
-
+       self.gestor = GestorSistema()
+       self.prog1 = Materia("Programacion I", carga_horaria=96, anio=1)
+       self.prog2 = Materia("Programacion II", carga_horaria=96, anio=2, correlativa=[self.prog1])
+       self.c1 = Cursada(self.prog1, 2025)
+       self.c2 = Cursada(self.prog2, 2026, cupo_maximo=1)
+       self.ana = Estudiante("Ana", "Zapata", "1003", "ana@mail.com", "3511111111", "calle1", "1")
+       self.bruno = Estudiante("Bruno", "Acosta", "1001", "bruno@mail.com", "3512222222", "calle2", "2")
 """Tests de clases"""
 class TestPersona(Basetest):
     def test_es_abstracta_y_modifica_datos(self):
@@ -37,7 +36,7 @@ class TestCursada(Basetest):
         self.assertTrue(self.c2.hay_cupo())
         insc = Inscripcion(self.ana, self.c2)
         insc.confirmar()
-        self.c2.inscripcion.append(insc)
+        self.c2.inscripciones.append(insc)
         self.assertEqual(self.c2.listar_inscriptos(), [self.ana])
         self.assertFalse(self.c2.hay_cupo())
 
@@ -54,14 +53,14 @@ class TestInscripcion(Basetest):
 
 class TestCalificacion(Basetest):
     def test_validacion_y_aprobacion(self):
-        nota= Calificacion(self.ana, self.c1, "parcial", 5)
+        nota= Calificacion(self.ana, self.c1, 5, "parcial")
         self.assertFalse(nota.aprobada)
         nota.modificar(7)
         self.assertTrue(nota.aprobada)
         with self.assertRaises(CalificacionError):
-            Calificacion(self.ana,self.c1, "parcial", 11)
+            Calificacion(self.ana,self.c1, 11, "parcial")
         with self.assertRaises(CalificacionError):
-            Calificacion(self.ana, self.c1, "oral", 7)
+            Calificacion(self.ana, self.c1, 7, "oral")
 
 class TestUsuario(Basetest):
     def test_clave_hasheada_y_bloqueo(self):
@@ -80,10 +79,10 @@ class TestUsuario(Basetest):
 class TestOrdenamiento(unittest.TestCase):
     def test_ascendente_descendente_y_clave(self):
         original = [5,2,9,1,5]
-        self.assertEqual(ordenar_por_quicksort(original),[1,2,5,9])
+        self.assertEqual(ordenar_por_quicksort(original),[1,2,5,5,9])
         self.assertEqual(ordenar_por_quicksort(original, descendente=True), [9,5,5,2,1])
-        self.assertEqual(original,[5,2,6,1,5])
-        self.assertEqual(ordenar_por_quicksort(["bb", "a", "ccc"], clave= len),["a", "b", "ccc"])
+        self.assertEqual(original,[5,2,9,1,5])
+        self.assertEqual(ordenar_por_quicksort(["bb", "a", "ccc"], clave= len),["a", "bb", "ccc"])
         self.assertEqual(ordenar_por_quicksort([]), [])
 
 """Test de los casos de uso"""
@@ -99,7 +98,7 @@ class Test_CU16_IniciarSesion(Basetest):
 class Test_Cu05_correlativas(Basetest):
     def test_cumple_y_no_cumple(self):
         cumple, faltantes = self.gestor.consultar_correlativas(self.ana, self.prog2)
-        self.assertEqual(cumple)
+        self.assertFalse(cumple)
         self.assertEqual(faltantes,[self.prog1])
         self.gestor.inscribirse_a_cursada(self.ana, self.c1)
         self.gestor.cargar_calificacion(self.c1, self.ana, "final", 8)
@@ -126,7 +125,6 @@ class Test_CU08_LISTADO(Basetest):
     def test_listado_ordenado(self):
         self.gestor.inscribirse_a_cursada(self.ana, self.c1)
         self.gestor.inscribirse_a_cursada(self.bruno, self.c1)
-        self.gestor.inscribirse_a_cursada(self.ana, self.c1)
         self.assertEqual(self.gestor.consultar_listado_cursada(self.c1, "apellido"),
                          [self.bruno , self.ana])
         with self.assertRaises(ValueError):
@@ -138,9 +136,10 @@ class Test_CU09_CALIFICACIONES(Basetest):
             self.gestor.cargar_calificacion(self.c1, self.ana, "parcial", 7)
         self.gestor.inscribirse_a_cursada(self.ana, self.c1)
         self.gestor.cargar_calificacion(self.c1, self.ana, "parcial", 7)
-        with self.assertRaises(CalificacionError): #duplicada sin reemplazar
-            self.gestor.cargar_calificacion(self.c1, self.ana, "parcial", 8 , reemplazar=True)
-            self.assertEqual([c.nota for c in self.ana.calificaciones], [8])
+        with self.assertRaises(CalificacionError):
+            self.gestor.cargar_calificacion(self.c1, self.ana, "parcial", 8,)
+        self.gestor.cargar_calificacion(self.c1, self.ana, "parcial", 8, reemplazar=True)
+        self.assertEqual([c.nota for c in self.ana.calificaciones], [8])
 
 class Test_CU03_HISTORIAL(Basetest):
     def test_historial_ordenado_por_nota(self):

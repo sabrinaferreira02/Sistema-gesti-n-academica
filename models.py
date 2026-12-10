@@ -46,10 +46,18 @@ class Persona(ABC):
        def nombre_completo(self):
             return f"{self.nombre}, {self.apellido}"
 
+       @staticmethod
+       def validar_dni(dni): 
+        dni_str = str(dni)
+        if not dni_str.isdigit() or len(dni_str) < 3:
+         raise ValueError("DNI inválido: debe ser un número de al menos 3 dígitos")
+
        def modificar_datos(self, **datos):
             for campo, valor in datos.items():
                 if campo not in self.CAMPO_MODIFICABLES:
                     raise ValueError(f"Campo {campo} no es modificable")
+                if campo == "dni":
+                    valor = self.validar_dni(valor)
                     setattr(self, campo, valor)
 
 class Estudiante(Persona):
@@ -133,7 +141,7 @@ class Inscripcion:
 
     def confirmar(self):
         """Confirma la inscripción del estudiante en la cursada"""
-        if self.estado == "cancelado":
+        if self.estado == "cancelada":
             raise InscripcionError("no se puede confirmar una inscripción cancelada")
         self.estado = "confirmada"
 
@@ -163,6 +171,9 @@ class Calificacion:
     def modificar(self,nueva_nota):
         self.nota = self._validar_nota(nueva_nota)
 
+    @property
+    def aprobada(self):
+        return self.nota >= 6
     @property
     def esta_regular(self):
         return self.nota >= NOTA_REGULAR
